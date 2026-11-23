@@ -81,6 +81,13 @@ Apply the rules below and in `references/patterns.md`. Work claim by claim rathe
 than sentence by sentence, so the output gets its shape from the argument instead
 of inheriting the template the model used.
 
+For passages that explain a technical mechanism or tell someone how to act, read
+[references/technical-clarity.md](references/technical-clarity.md). Apply its editing
+checks to those passages: stable terminology, explicit actions and references,
+conditions before actions, readable steps, and connected explanations. Use the
+minimum effective edit in comments and conversational prose. Preserve meaning,
+voice, caveats, and technical terms; do not impose STE vocabulary or length limits.
+
 ### 3. Sanitize, then lint
 
 ```bash

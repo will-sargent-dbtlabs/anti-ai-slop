@@ -95,6 +95,13 @@ Treat linter findings as leads, not proof. It can flag useful technical terms,
 invariants, and necessary contrasts. Meaning, names, quantities, and qualifiers
 take priority; justify retained findings with a written suppression reason.
 
+For technical explanations and instructions, the skill also uses a
+[technical-clarity reference](skills/anti-ai-slop/references/technical-clarity.md)
+adapted from selected ASD-STE100 writing principles. It covers stable names and
+states, explicit actions, clear conditions, readable steps, and connected
+explanations. These are editing and review checks, without controlled-vocabulary
+requirements, sentence-length quotas, or a new linter score.
+
 For co-written or user-authored technical work, default to the minimum effective
 edit and preserve voice and caveats. Do not target a word-count reduction. Comments
 need one self-check, PRs need meaning, verification, and risk checks, and long

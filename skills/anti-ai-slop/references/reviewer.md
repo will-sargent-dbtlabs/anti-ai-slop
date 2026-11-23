@@ -36,6 +36,24 @@ stdout-only output is invalid. The wrapper requires the file.
   evidence for each concern; omit feelings without a quote.
 - Never predict or claim authorship. Do not provide an authorship score.
 
+## Technical clarity
+
+For technical explanations and instructions, check whether names consistently
+identify the same component and whether distinct states remain distinct. Check
+actors and actions, ambiguous noun phrases and pronouns, conditions before
+commands, action order, required steps hidden in notes, and the progression
+between sentences. Keep connectors that express source-supported relationships.
+
+Flag actual ambiguity or a changed meaning with a quote and the smallest useful
+repair. Preserve obligations, negation, uncertainty, quantities, timing, and
+causation. Do not infer missing actors, prerequisites, or relationships. Passive
+voice, contractions, technical terms, sentence length, and prose rhythm are not
+findings by themselves. Apply these checks lightly to conversational prose.
+
+This checklist is self-contained because the optional reviewer cannot open
+linked files. The full editing examples are in technical-clarity.md; no tool
+access or additional model review is authorized by this guidance.
+
 ## Work documents
 
 The grader supplies a trusted, bundled work-writing policy and selected document type.
