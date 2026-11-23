@@ -136,7 +136,8 @@ class GradeTests(unittest.TestCase):
 
     def test_forbidden_engine_or_model_is_refused_even_when_the_other_part_is_allowed(self):
         for reviewer in ("agy:gpt-6-luna", "antigravity:claude-sonnet-5", "codex:gemini-3-pro",
-                         "openrouter:google/gemini-3-pro", "x:google/gemini-3", "google:gemma-3", "pi:vertex/model-x"):
+                         "openrouter:google/gemini-3-pro", "x:google/gemini-3", "google:gemma-3", "pi:vertex/model-x",
+                         "codex:gemini3pro", "agyworker:gpt-6", "x:mygemma2", "codex:gemini2", "agy1:gpt-6", "x:googleai"):
             with self.subTest(reviewer=reviewer):
                 proc = self.run_grade("--allow-model-review", "--reviewer", reviewer)
                 self.assertEqual(proc.returncode, 2)
@@ -262,7 +263,7 @@ class GradeTests(unittest.TestCase):
         big.write_text("x" * 400_001)
         for path, message in ((self.root / "absent.py", "regular, non-symlink file"),
                               (link, "regular, non-symlink file"),
-                              (big, "exceed 400000 characters")):
+                              (big, "exceed 400000 bytes")):
             with self.subTest(path=path.name):
                 proc = self.run_grade("--allow-model-review", "--source", str(path))
                 self.assertEqual(proc.returncode, 2)

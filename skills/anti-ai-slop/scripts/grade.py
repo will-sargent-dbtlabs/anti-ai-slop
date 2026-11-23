@@ -24,7 +24,7 @@ CROSS_FAMILY_REVIEWER = {"anthropic": "codex:gpt-6-luna", "openai": "claude-prin
 # Forbidden on this machine (owner instruction): never route a review through these.
 FORBIDDEN_FAMILIES = {"google"}
 MAX_TIMEOUT = 3600
-MAX_SOURCE_CHARS = 400_000  # all --source files together
+MAX_SOURCE_CHARS = 400_000  # bytes, all --source files together
 
 
 FAMILY_TOKENS = {
@@ -45,7 +45,8 @@ def model_family(name):
     The model part, when given, decides over the engine; within a part, whole tokens are matched,
     so a provider prefix such as openrouter:anthropic/claude-sonnet-5 still resolves."""
     for part in reversed((name or "").split(":")):
-        found = {fam for tok in tokens(part) for fam, names in FAMILY_TOKENS.items() if tok in names}
+        found = {fam for tok in tokens(part) for fam, names in FAMILY_TOKENS.items()
+                 if any(tok.startswith(n) for n in names)}
         if len(found) == 1:
             return found.pop()
         if found:
@@ -54,8 +55,12 @@ def model_family(name):
 
 
 def is_forbidden(reviewer):
-    """True when any token of the engine or the model names a forbidden family."""
-    return any(tok in FAMILY_TOKENS[fam] for fam in FORBIDDEN_FAMILIES for tok in tokens(reviewer))
+    """True when a forbidden family's name appears anywhere in the engine or the model.
+
+    Substring matching, not tokens, so a name with no separator (gemini3pro) is still refused;
+    refusing an innocent name that happens to contain one is the safe direction."""
+    text = (reviewer or "").lower()
+    return any(name in text for fam in FORBIDDEN_FAMILIES for name in FAMILY_TOKENS[fam])
 
 
 def choose_reviewers(requested, caller):
@@ -283,7 +288,7 @@ def main(argv=None):
         total += pathlib.Path(path).lstat().st_size
     # Checked on byte size before reading, so an oversized file is never loaded; characters <= bytes.
     if total > MAX_SOURCE_CHARS:
-        print("Source files exceed {} characters together; pass only the parts the rewrite draws on.".format(MAX_SOURCE_CHARS),
+        print("Source files exceed {} bytes together; pass only the parts the rewrite draws on.".format(MAX_SOURCE_CHARS),
               file=sys.stderr)
         return 2
     try:
