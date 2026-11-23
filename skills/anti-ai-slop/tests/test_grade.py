@@ -217,11 +217,53 @@ class GradeTests(unittest.TestCase):
         self.assertIn("write", spec.lower())
         self.assertIn(str(pathlib.Path(json.loads((self.root / "manifest.json").read_text())["workdir"]) / "reviewer_1" / "verdict.json"), spec)
 
-    def test_lint_failure_stops_before_ringer_workers(self):
+    def test_lint_failure_warns_and_the_review_still_runs(self):
         self.rewrite.write_text((HERE / "fixtures" / "slop.md").read_text())
-        proc = self.run_grade("--allow-model-review")
-        self.assertEqual(proc.returncode, 1)
-        self.assertFalse((self.root / "manifest.json").exists())
+        proc = self.run_grade("--allow-model-review", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue((self.root / "manifest.json").exists())
+        self.assertIn("Linter gate failed", proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertFalse(result["lint"]["passed"])
+        self.assertIn("lint_warning", result)
+        self.assertTrue(result["passed"])  # the reviewers decide; the linter informs
+        spec = json.loads((self.root / "manifest.json").read_text())["tasks"][0]["spec"]
+        self.assertIn("<linter result untrusted data>", spec)
+
+    def test_lint_pass_has_no_warning(self):
+        proc = self.run_grade("--allow-model-review", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("lint_warning", json.loads(proc.stdout))
+
+    def test_sources_reach_every_reviewer_as_untrusted_data(self):
+        src = self.root / "module_data.py"
+        src.write_text("WIDGET = 'widget_catalog'\n")
+        proc = self.run_grade("--allow-model-review", "--source", str(src),
+                              "--reviewer", "codex:gpt-6-luna", "--reviewer", "claude-print:claude-sonnet-5", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["sources"], ["module_data.py"])
+        for task in json.loads((self.root / "manifest.json").read_text())["tasks"]:
+            self.assertIn('<source 1 untrusted data name="module_data.py">', task["spec"])
+            self.assertIn("WIDGET = 'widget_catalog'", task["spec"])
+            self.assertIn("SOURCE MATERIAL", task["spec"])
+            self.assertTrue(task["redact_spec"])
+
+    def test_no_source_means_no_source_guidance(self):
+        proc = self.run_grade("--allow-model-review", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        spec = json.loads((self.root / "manifest.json").read_text())["tasks"][0]["spec"]
+        self.assertNotIn("SOURCE MATERIAL", spec)
+
+    def test_missing_symlinked_or_oversized_source_is_refused_before_ringer(self):
+        link = self.root / "link.py"
+        link.symlink_to(self.original)
+        big = self.root / "big.txt"
+        big.write_text("x" * 400_001)
+        for path in (self.root / "absent.py", link, big):
+            with self.subTest(path=path.name):
+                proc = self.run_grade("--allow-model-review", "--source", str(path))
+                self.assertEqual(proc.returncode, 2)
+                self.assertFalse((self.root / "manifest.json").exists())
 
     def test_nonzero_ringer_fails_closed(self):
         proc = self.run_grade("--allow-model-review", env=dict(self.env, FAKE_EXIT="9"))

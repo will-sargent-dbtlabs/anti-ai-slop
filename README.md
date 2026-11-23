@@ -153,6 +153,12 @@ a draft to a provider by accident:
 python3 skills/anti-ai-slop/scripts/grade.py original.md rewrite.md --allow-model-review --caller claude-opus-5-5
 ```
 
+A failing linter does not stop the review: the script warns, records a
+`lint_warning`, and the reviewers see the findings. When the rewrite adds
+specifics from code, tests or other documents, pass those files with `--source`
+(repeatable) so the reviewer checks new content against them instead of treating
+it as unsupported.
+
 The reviewer accepts `--document-type auto|comment|pr|report|prose`.
 `auto` uses the **original** input length: 80 words or fewer selects `comment`, and
 longer input selects `report`. This is a convenience heuristic; use an explicit type
