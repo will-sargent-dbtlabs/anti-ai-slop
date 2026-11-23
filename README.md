@@ -4,7 +4,7 @@ A skill for Claude Code, Codex, and other coding agents that removes AI-writing 
 from a draft and then checks the result before handing it back.
 
 <p align="center">
-  <img src="assets/gates.svg" alt="A draft is rewritten, then checked for invisible characters, lint patterns, fidelity, and optionally by a consented Ringer reviewer." width="100%">
+  <img src="assets/gates.svg" alt="A draft is rewritten, then checked for invisible characters, lint patterns, fidelity, and by a Ringer reviewer from a different model family." width="100%">
 </p>
 
 ## What it catches
@@ -84,10 +84,12 @@ four gates before you see it:
    and needs 90 with no serious findings.
 3. **Gate 3: a fidelity self-check.** Compare the original and rewrite for made-up
    facts, changed meaning, dropped caveats, and unsupported verification claims.
-   Ask for an independent reviewer only when you want one.
-4. **Gate 4, optional: another model.** An independent review through a locally
-   installed Ringer CLI. It defaults to `codex:gpt-6-luna`, requires explicit
-   consent, and calculates no authorship score.
+4. **Gate 4: another model, every time.** An independent review through a locally
+   installed Ringer CLI, run on every scrub and audit. Pass `--caller` with the
+   calling agent's model and the reviewer comes from a different model family:
+   `codex:gpt-6-luna` for a Claude caller, `claude-print:claude-sonnet-5` for a GPT
+   or Codex caller. Gemini and Antigravity reviewers are refused. It calculates no
+   authorship score.
 
 If a check fails, fix it and verify again. List unresolved issues clearly.
 
@@ -105,7 +107,7 @@ requirements, sentence-length quotas, or a new linter score.
 For co-written or user-authored technical work, default to the minimum effective
 edit and preserve voice and caveats. Do not target a word-count reduction. Comments
 need one self-check, PRs need meaning, verification, and risk checks, and long
-reports get at most two passes. Independent review is optional and requires consent.
+reports get at most two passes. Independent review runs every time.
 
 ## Install
 
@@ -119,7 +121,7 @@ cp -r anti-ai-slop/skills/anti-ai-slop ~/.claude/skills/
 For other agents, copy `skills/anti-ai-slop` into whatever folder your agent loads
 skills from.
 
-The scripts use only the Python standard library. Optional model review requires
+The scripts use only the Python standard library. Model review requires
 an existing Ringer CLI (`ringer.py` or `ringer` on `PATH`, or `RINGER_BIN` / `--ringer`).
 This project does not install Ringer or its worker dependencies.
 
@@ -143,14 +145,15 @@ python3 skills/anti-ai-slop/scripts/slopcheck.py draft.md
 python3 skills/anti-ai-slop/scripts/grade.py original.md rewrite.md
 ```
 
-Model review is a separate action. The user must explicitly request it, then
-approve provider transmission with `--allow-model-review`:
+Model review runs on every scrub and audit; the owner gave standing consent on
+2026-11-23. The script still requires `--allow-model-review`, so a run never sends
+a draft to a provider by accident:
 
 ```bash
-python3 skills/anti-ai-slop/scripts/grade.py original.md rewrite.md --allow-model-review
+python3 skills/anti-ai-slop/scripts/grade.py original.md rewrite.md --allow-model-review --caller claude-opus-5-5
 ```
 
-The optional reviewer accepts `--document-type auto|comment|pr|report|prose`.
+The reviewer accepts `--document-type auto|comment|pr|report|prose`.
 `auto` uses the **original** input length: 80 words or fewer selects `comment`, and
 longer input selects `report`. This is a convenience heuristic; use an explicit type
 when purpose differs. PRs and reports get concise executive context first, followed by

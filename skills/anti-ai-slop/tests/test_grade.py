@@ -101,6 +101,39 @@ class GradeTests(unittest.TestCase):
         self.assertEqual((run_dir / "lint.err").stat().st_mode & 0o777, 0o600)
         self.assertEqual((run_dir / "run.err").stat().st_mode & 0o777, 0o600)
 
+    def reviewers_in_manifest(self):
+        m = json.loads((self.root / "manifest.json").read_text())
+        return [(task["engine"], task["model"]) for task in m["tasks"]]
+
+    def test_claude_caller_gets_an_openai_reviewer(self):
+        proc = self.run_grade("--allow-model-review", "--caller", "claude-opus-5-5", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.reviewers_in_manifest(), [("codex", "gpt-6-luna")])
+        self.assertNotIn("Warning", proc.stderr)
+
+    def test_codex_caller_gets_a_claude_reviewer(self):
+        proc = self.run_grade("--allow-model-review", "--caller", "codex:gpt-6-luna", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.reviewers_in_manifest(), [("claude-print", "claude-sonnet-5")])
+
+    def test_same_family_panel_warns_but_runs(self):
+        proc = self.run_grade("--allow-model-review", "--caller", "gpt-6-luna",
+                              "--reviewer", "codex:gpt-6-terra", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("shares the caller's model family (openai)", proc.stderr)
+
+    def test_mixed_family_panel_does_not_warn(self):
+        proc = self.run_grade("--allow-model-review", "--caller", "claude-opus-5-5",
+                              "--reviewer", "claude-print:claude-sonnet-5", "--reviewer", "codex:gpt-6-luna", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("Warning", proc.stderr)
+
+    def test_forbidden_family_reviewer_is_refused_before_ringer(self):
+        proc = self.run_grade("--allow-model-review", "--reviewer", "gemini:gemini-3-pro")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("forbidden model family", proc.stderr)
+        self.assertFalse((self.root / "manifest.json").exists())
+
     def test_document_type_selection_and_policy(self):
         # Auto uses original length, even when the rewrite is much shorter.
         self.original.write_text(" ".join(["source"] * 81))

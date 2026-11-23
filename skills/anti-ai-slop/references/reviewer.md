@@ -50,7 +50,7 @@ causation. Do not infer missing actors, prerequisites, or relationships. Passive
 voice, contractions, technical terms, sentence length, and prose rhythm are not
 findings by themselves. Apply these checks lightly to conversational prose.
 
-This checklist is self-contained because the optional reviewer cannot open
+This checklist is self-contained because the reviewer cannot open
 linked files. The full editing examples are in technical-clarity.md; no tool
 access or additional model review is authorized by this guidance.
 

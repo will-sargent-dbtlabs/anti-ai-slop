@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional, consent-gated review of a rewrite through the user's Ringer CLI."""
+"""Consent-gated independent review of a rewrite through the user's Ringer CLI."""
 import argparse
 import hashlib
 import json
@@ -19,7 +19,37 @@ REVIEWER_BRIEF = HERE.parent / "references" / "reviewer.md"
 WORK_WRITING = HERE.parent / "references" / "work-writing.md"
 VALIDATOR = HERE / "validate_review.py"
 DEFAULT_REVIEWER = "codex:gpt-6-luna"
+# A reviewer from a different model family than the calling agent, keyed by the caller's family.
+CROSS_FAMILY_REVIEWER = {"anthropic": "codex:gpt-6-luna", "openai": "claude-print:claude-sonnet-5"}
+# Forbidden on this machine (owner instruction): never route a review through these.
+FORBIDDEN_FAMILIES = {"google"}
 MAX_TIMEOUT = 3600
+
+
+def model_family(name):
+    """Family of a model, engine or ENGINE:MODEL string; None when unknown."""
+    if not name:
+        return None
+    parts = [s.lower() for s in name.split(":")]
+    for part in reversed(parts):  # the model, when given, decides over the engine
+        if part.startswith(("claude", "opus", "sonnet", "haiku", "fable")):
+            return "anthropic"
+        if part.startswith(("gpt", "codex", "o1", "o3", "o4")):
+            return "openai"
+        if part.startswith(("gemini", "antigravity", "agy")):
+            return "google"
+    return None
+
+
+def choose_reviewers(requested, caller):
+    """Return (reviewers, warning). Prefer a reviewer whose family differs from the caller's."""
+    caller_family = model_family(caller)
+    reviewers = requested or [CROSS_FAMILY_REVIEWER.get(caller_family, DEFAULT_REVIEWER)]
+    warning = None
+    if caller_family and all(model_family(r) == caller_family for r in reviewers):
+        warning = (f"Every reviewer shares the caller's model family ({caller_family}); "
+                   "an independent review should use a different family.")
+    return reviewers, warning
 
 
 def safe_regular_file(path):
@@ -143,12 +173,14 @@ def choose_document_type(requested, original):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Optional review panel through Ringer.")
+    ap = argparse.ArgumentParser(description="Independent review panel through Ringer.")
     ap.add_argument("original", nargs="?")
     ap.add_argument("rewrite", nargs="?")
     ap.add_argument("--ringer", help="Ringer executable path (otherwise RINGER_BIN or PATH).")
     ap.add_argument("--check-setup", action="store_true", help="Check Ringer --help only; no credentials or model call.")
     ap.add_argument("--reviewer", action="append", help="Ringer ENGINE:MODEL; repeat for a panel.")
+    ap.add_argument("--caller", help="The calling agent's model or engine, e.g. claude-opus-5-5 or codex. "
+                    "The default reviewer is then chosen from a different model family.")
     ap.add_argument("--document-type", choices=("auto", "comment", "pr", "report", "prose"), default="auto",
                     help="Review style (default auto: original input <=80 words is comment, otherwise report).")
     ap.add_argument("--timeout", type=float, default=600,
@@ -188,7 +220,13 @@ def main(argv=None):
     if not (2 < args.timeout <= MAX_TIMEOUT):
         print("--timeout must be greater than 2 and at most 3600 seconds so Ringer's task and check limits fit.", file=sys.stderr)
         return 2
-    reviewers = args.reviewer or [DEFAULT_REVIEWER]
+    reviewers, warning = choose_reviewers(args.reviewer, args.caller)
+    for reviewer in reviewers:
+        if model_family(reviewer) in FORBIDDEN_FAMILIES:
+            print(f"Reviewer {reviewer} is from a forbidden model family on this machine.", file=sys.stderr)
+            return 2
+    if warning:
+        print("Warning: " + warning, file=sys.stderr)
     for reviewer in reviewers:
         if not re.fullmatch(r"[A-Za-z0-9_-]+:[A-Za-z0-9_./-]+", reviewer):
             print("Invalid reviewer; expected ENGINE:MODEL.", file=sys.stderr)

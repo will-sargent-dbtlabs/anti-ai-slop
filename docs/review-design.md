@@ -10,12 +10,13 @@ Adopted changes: preserve meaning and qualifiers; treat lint matches as leads be
 technical terms, invariants, and necessary contrasts can be false positives; make
 minimum edits the default for co-written or user-authored technical work; use one
 self-check for comments; check PR meaning, verification, and risk; limit long reports
-to two passes; require explicit consent for an independent paid reviewer. Unsupported
+to two passes; run an independent reviewer from a different model family on every
+scrub and audit (standing consent from the owner, 2026-11-23). Unsupported
 test claims remain unverified unless the user supplies command output or an artifact
 link. The grader can compare drafts but cannot establish whether a test actually ran,
 and it does not fetch sources or network evidence.
 
-Implemented writing policy: optional Ringer review loads the bundled
+Implemented writing policy: Ringer review loads the bundled
 `references/work-writing.md` as trusted guidance and includes a selected document type
 in every reviewer task and JSON outcome. `auto` selects `comment` for original input of
 80 words or fewer and `report` otherwise; callers can override with `comment`, `pr`,
