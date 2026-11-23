@@ -222,7 +222,8 @@ def main(argv=None):
         return 2
     reviewers, warning = choose_reviewers(args.reviewer, args.caller)
     for reviewer in reviewers:
-        if model_family(reviewer) in FORBIDDEN_FAMILIES:
+        # Check the engine and the model separately: either one being forbidden refuses the reviewer.
+        if any(model_family(part) in FORBIDDEN_FAMILIES for part in reviewer.split(":")):
             print(f"Reviewer {reviewer} is from a forbidden model family on this machine.", file=sys.stderr)
             return 2
     if warning:

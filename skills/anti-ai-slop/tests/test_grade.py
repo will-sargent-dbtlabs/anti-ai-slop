@@ -134,6 +134,14 @@ class GradeTests(unittest.TestCase):
         self.assertIn("forbidden model family", proc.stderr)
         self.assertFalse((self.root / "manifest.json").exists())
 
+    def test_forbidden_engine_or_model_is_refused_even_when_the_other_part_is_allowed(self):
+        for reviewer in ("agy:gpt-6-luna", "antigravity:claude-sonnet-5", "codex:gemini-3-pro"):
+            with self.subTest(reviewer=reviewer):
+                proc = self.run_grade("--allow-model-review", "--reviewer", reviewer)
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn("forbidden model family", proc.stderr)
+                self.assertFalse((self.root / "manifest.json").exists())
+
     def test_document_type_selection_and_policy(self):
         # Auto uses original length, even when the rewrite is much shorter.
         self.original.write_text(" ".join(["source"] * 81))
